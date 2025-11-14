@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Заявки{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <h1 style="font-size:24px;font-weight:700">Заявки</h1>
+    {% if current_user.role == 'user' %}
+        <a href="{{ url_for('createTicket') }}" class="btn btn-primary btn-sm">+ Создать</a>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-bottom:16px;padding:16px">
+    <form method="GET" action="{{ url_for('ticketList') }}" style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end">
+        <div class="form-group" style="margin-bottom:0">
+            <label for="status" class="form-label" style="font-size:12px">Статус</label>
+            <select name="status" id="status" class="form-control">
+                <option value="all" {% if status == 'all' %}selected{% endif %}>Все</option>
+                {% for key, value in TICKET_STATUSES.items() %}
+                    <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:0">
+            <label for="category" class="form-label" style="font-size:12px">Категория</label>
+            <select name="category" id="category" class="form-control">
+                <option value="all" {% if category == 'all' %}selected{% endif %}>Все</option>
+                {% for key, value in TICKET_CATEGORIES.items() %}
+                    <option value="{{ key }}" {% if category == key %}selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-sm">Применить</button>
+    </form>
+</div>
+
+{% if tickets.items %}
+    <ul class="ticket-list">
+        {% for ticket in tickets.items %}
+        <li class="ticket-item">
+            <div class="ticket-header">
+                <a href="{{ url_for('ticketDetail', ticket_id=ticket.id) }}" class="ticket-title">
+                    #{{ ticket.id }} - {{ ticket.title }}
+                </a>
+                <div class="d-flex gap-2">
+                    <span class="badge status-{{ ticket.status }}">{{ TICKET_STATUSES[ticket.status] }}</span>
+                    <span class="badge priority-{{ ticket.priority }}">{{ TICKET_PRIORITIES[ticket.priority] }}</span>
+                </div>
+            </div>
+            
+            <p style="color:var(--text-muted);margin:8px 0;font-size:13px">
+                {{ ticket.description[:150] }}{% if ticket.description|length > 150 %}...{% endif %}
+            </p>
+            
+            <div class="ticket-meta">
+                <span>{{ TICKET_CATEGORIES[ticket.category] }}</span>
+                <span>{{ ticket.creator.full_name }}</span>
+                {% if ticket.assignee %}
+                    <span>→ {{ ticket.assignee.full_name }}</span>
+                {% else %}
+                    <span style="color:var(--danger)">Не назначена</span>
+                {% endif %}
+                <span>{{ ticket.created_at.strftime('%d.%m %H:%M') }}</span>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    
+    {% if tickets.pages > 1 %}
+    <div style="display:flex;justify-content:center;gap:6px;margin-top:20px">
+        {% if tickets.has_prev %}
+            <a href="{{ url_for('ticketList', page=tickets.prev_num, status=status, category=category) }}" class="btn btn-outline btn-sm">← Назад</a>
+        {% endif %}
+        
+        {% for page_num in tickets.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                {% if page_num == tickets.page %}
+                    <span class="btn btn-primary btn-sm">{{ page_num }}</span>
+                {% else %}
+                    <a href="{{ url_for('ticketList', page=page_num, status=status, category=category) }}" class="btn btn-outline btn-sm">{{ page_num }}</a>
+                {% endif %}
+            {% else %}
+                <span style="padding:6px;color:var(--text-muted)">...</span>
+            {% endif %}
+        {% endfor %}
+        
+        {% if tickets.has_next %}
+            <a href="{{ url_for('ticketList', page=tickets.next_num, status=status, category=category) }}" class="btn btn-outline btn-sm">Вперед →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+{% else %}
+    <div class="card">
+        <div class="empty-state">
+            <svg class="empty-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <h3 class="empty-title">Заявок не найдено</h3>
+            <p class="empty-text">Попробуйте изменить фильтры</p>
+            {% if current_user.role == 'user' %}
+                <a href="{{ url_for('createTicket') }}" class="btn btn-primary btn-sm">Создать заявку</a>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

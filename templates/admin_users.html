@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <h1 style="font-size:24px;font-weight:700">Пользователи</h1>
+    <a href="{{ url_for('adminPanel') }}" class="btn btn-outline btn-sm">← Назад</a>
+</div>
+
+<div class="card">
+    {% if users %}
+    <div style="overflow-x:auto">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Пользователь</th>
+                    <th>Email</th>
+                    <th>Роль</th>
+                    <th>Отдел</th>
+                    <th>Статус</th>
+                    <th>Регистрация</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td style="font-weight:600">{{ user.id }}</td>
+                    <td>
+                        <div style="font-weight:600;font-size:13px">{{ user.full_name or user.username }}</div>
+                        <small style="color:var(--text-muted);font-size:11px">@{{ user.username }}</small>
+                    </td>
+                    <td style="font-size:13px">{{ user.email }}</td>
+                    <td>
+                        <span class="badge {% if user.role == 'admin' %}priority-critical{% elif user.role == 'operator' %}priority-high{% else %}priority-low{% endif %}">
+                            {{ ROLES[user.role] }}
+                        </span>
+                    </td>
+                    <td style="font-size:13px">{{ user.department or '-' }}</td>
+                    <td>
+                        {% if user.is_active %}
+                            <span class="badge status-resolved">Активен</span>
+                        {% else %}
+                            <span class="badge status-closed">Отключен</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:12px">{{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>Пользователей не найдено</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

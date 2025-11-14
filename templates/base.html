@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Helpdesk{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-content">
+                <a href="{{ url_for('dashboard') }}" class="navbar-brand">
+                    <svg style="width:24px;height:24px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                    Helpdesk
+                </a>
+                
+                <ul class="navbar-menu">
+                    <li><a href="{{ url_for('dashboard') }}">Главная</a></li>
+                    <li><a href="{{ url_for('ticketList') }}">Заявки</a></li>
+                    {% if current_user.role == 'user' %}
+                    <li><a href="{{ url_for('createTicket') }}" class="btn btn-primary btn-sm">+ Создать</a></li>
+                    {% endif %}
+                    {% if current_user.isAdmin() %}
+                    <li><a href="{{ url_for('adminPanel') }}">Админ</a></li>
+                    {% endif %}
+                </ul>
+                
+                <div class="navbar-user">
+                    <div class="user-avatar">{{ current_user.full_name[0] if current_user.full_name else current_user.username[0] }}</div>
+                    <div>
+                        <div style="font-weight:600;font-size:13px">{{ current_user.full_name or current_user.username }}</div>
+                        <small style="color:var(--text-muted);font-size:11px">{{ ROLES[current_user.role] }}</small>
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Выход</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+    
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <script src="{{ url_for('static', filename='js/icons.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

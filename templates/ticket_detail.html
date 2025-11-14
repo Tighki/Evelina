@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Заявка #{{ ticket.id }}{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:20px">
+    <div>
+        <h1 style="font-size:22px;font-weight:700;margin-bottom:8px">#{{ ticket.id }} - {{ ticket.title }}</h1>
+        <div class="d-flex gap-2">
+            <span class="badge status-{{ ticket.status }}">{{ TICKET_STATUSES[ticket.status] }}</span>
+            <span class="badge priority-{{ ticket.priority }}">{{ TICKET_PRIORITIES[ticket.priority] }}</span>
+            <span class="badge" style="background:var(--bg-tertiary)">{{ TICKET_CATEGORIES[ticket.category] }}</span>
+        </div>
+    </div>
+    <a href="{{ url_for('ticketList') }}" class="btn btn-outline btn-sm">← Назад</a>
+</div>
+
+<div class="row">
+    <div class="col-8">
+        <div class="card" style="margin-bottom:16px">
+            <h2 style="font-size:16px;font-weight:600;margin-bottom:12px">Описание</h2>
+            <p style="white-space:pre-wrap;line-height:1.6;font-size:14px">{{ ticket.description }}</p>
+        </div>
+        
+        <div class="card">
+            <h2 style="font-size:16px;font-weight:600;margin-bottom:12px">Комментарии ({{ comments|length }})</h2>
+            
+            {% if comments %}
+                {% for comment in comments %}
+                <div class="comment {% if comment.is_internal %}comment-internal{% endif %}">
+                    <div class="comment-header">
+                        <div>
+                            <span class="comment-author">{{ comment.author.full_name }}</span>
+                            <span class="badge" style="font-size:10px;padding:3px 6px;margin-left:6px">{{ ROLES[comment.author.role] }}</span>
+                            {% if comment.is_internal %}
+                                <span class="badge" style="background:var(--warning);color:#000;font-size:10px;padding:3px 6px">Внутренний</span>
+                            {% endif %}
+                        </div>
+                        <span class="comment-date">{{ comment.created_at.strftime('%d.%m %H:%M') }}</span>
+                    </div>
+                    <div class="comment-body">{{ comment.content }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="text-align:center;color:var(--text-muted);padding:20px;font-size:13px">Комментариев пока нет</p>
+            {% endif %}
+            
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+                <form id="comment-form" data-ticket-id="{{ ticket.id }}">
+                    <div class="form-group">
+                        <textarea class="form-control" id="comment-content" rows="3" placeholder="Введите комментарий..." required></textarea>
+                    </div>
+                    
+                    {% if current_user.isOperatorOrAdmin() %}
+                    <label style="display:flex;align-items:center;gap:6px;margin-bottom:12px;cursor:pointer;font-size:13px">
+                        <input type="checkbox" id="comment-internal" style="width:16px;height:16px;cursor:pointer">
+                        <span>Внутренний комментарий</span>
+                    </label>
+                    {% endif %}
+                    
+                    <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-4">
+        <div class="card" style="margin-bottom:12px">
+            <h3 style="font-size:14px;font-weight:600;margin-bottom:12px">Информация</h3>
+            
+            <div style="margin-bottom:12px">
+                <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px">Создатель</div>
+                <div style="font-weight:500;font-size:13px">{{ ticket.creator.full_name }}</div>
+                <small style="color:var(--text-muted);font-size:11px">{{ ticket.creator.department or '-' }}</small>
+            </div>
+            
+            <div style="margin-bottom:12px">
+                <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px">Назначена</div>
+                {% if ticket.assignee %}
+                    <div style="font-weight:500;font-size:13px">{{ ticket.assignee.full_name }}</div>
+                {% else %}
+                    <span style="color:var(--danger);font-size:13px">Не назначена</span>
+                {% endif %}
+            </div>
+            
+            <div style="margin-bottom:12px">
+                <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px">Создана</div>
+                <div style="font-size:12px">{{ ticket.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+            
+            <div>
+                <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px">Обновлена</div>
+                <div style="font-size:12px">{{ ticket.updated_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+        </div>
+        
+        {% if current_user.isOperatorOrAdmin() %}
+        <div class="card">
+            <h3 style="font-size:14px;font-weight:600;margin-bottom:12px">Управление</h3>
+            
+            <div style="display:flex;flex-direction:column;gap:6px">
+                {% if ticket.status == 'new' %}
+                    <button class="btn btn-primary btn-sm change-status" data-ticket-id="{{ ticket.id }}" data-status="in_progress">В работу</button>
+                {% elif ticket.status in ['assigned', 'in_progress'] %}
+                    <button class="btn btn-sm change-status" style="background:var(--warning);color:#000" data-ticket-id="{{ ticket.id }}" data-status="waiting">Ожидание</button>
+                    <button class="btn btn-sm change-status" style="background:var(--success);color:white" data-ticket-id="{{ ticket.id }}" data-status="resolved">Решена</button>
+                {% elif ticket.status == 'resolved' %}
+                    <button class="btn btn-secondary btn-sm change-status" data-ticket-id="{{ ticket.id }}" data-status="closed">Закрыть</button>
+                {% endif %}
+                
+                {% if not ticket.assignee or current_user.isAdmin() %}
+                <button class="btn btn-outline btn-sm" onclick="HelpDesk.tickets.assignTicket({{ ticket.id }}, {{ current_user.id }})">Взять в работу</button>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
